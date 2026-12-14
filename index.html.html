@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Học Tiếng Trung - Book 1B (Bài 16–18)</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:20px; }
+    .wrap { max-width:920px; margin:0 auto; }
+    .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    button, select, input { background:var(--card); color:var(--text); border:1px solid #334155; border-radius:8px; padding:8px 12px; cursor:pointer; }
+    button.active { background:var(--accent); color:#0f172a; font-weight:700; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+    .card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:16px; }
+    .hanzi { font-size:30px; font-weight:700; margin-bottom:4px; }
+    .pinyin { color:var(--accent); font-size:15px; margin-bottom:8px; }
+    .note { color:var(--muted); font-size:13px; margin-top:8px; }
+    .row { display:flex; gap:8px; margin-top:10px; }
+    .quiz-box { background:var(--card); border:1px solid #334155; border-radius:12px; padding:20px; }
+    .opt { display:block; width:100%; text-align:left; margin:8px 0; }
+    .ok { border-color:var(--ok); color:var(--ok); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>汉语教程 Book 1B — Flashcard &amp; Quiz</h1>
+    <div class="bar">
+      <select id="lessonFilter">
+        <option value="ALL">Tất cả (Bài 16–18)</option>
+        <option value="16">Bài 16</option>
+        <option value="17">Bài 17</option>
+        <option value="18">Bài 18</option>
+      </select>
+      <input id="search" placeholder="Tìm chữ Hán, pinyin, nghĩa..." />
+      <button id="btnCards" class="active">Flashcard</button>
+      <button id="btnQuiz">Quiz</button>
+    </div>
+    <div id="viewCards" class="grid"></div>
+    <div id="viewQuiz" class="quiz-box" style="display:none;"></div>
+  </div>
+  <script>
+    const DATA = [
+      { lesson:"16", hanzi:"现在", pinyin:"xiànzài", vi:"bây giờ", note:"(名)" },
+      { lesson:"16", hanzi:"一起", pinyin:"yìqǐ", vi:"cùng nhau", note:"A + 跟 + B + 一起 + V" },
+      { lesson:"16", hanzi:"上网", pinyin:"shàng wǎng", vi:"lên mạng", note:"(动)" },
+      { lesson:"16", hanzi:"宿舍", pinyin:"sùshè", vi:"ký túc xá", note:"(名)" },
+      { lesson:"17", hanzi:"正在", pinyin:"zhèngzài", vi:"đang (diễn ra)", note:"(副)" },
+      { lesson:"17", hanzi:"录音", pinyin:"lùyīn", vi:"ghi âm", note:"(名、动)" },
+      { lesson:"17", hanzi:"骑", pinyin:"qí", vi:"đi (xe 2 bánh)", note:"(动)" },
+      { lesson:"17", hanzi:"综合", pinyin:"zōnghé", vi:"tổng hợp", note:"综合课: môn tổng hợp" },
+      { lesson:"17", hanzi:"聊天儿", pinyin:"liáo tiānr", vi:"tán chuyện", note:"(动)" },
+      { lesson:"17", hanzi:"打工", pinyin:"dǎgōng", vi:"làm thêm", note:"Ghi chú tay trên sách" },
+      { lesson:"17", hanzi:"打的", pinyin:"dǎ dī", vi:"gọi taxi", note:"Từ bổ sung" },
+      { lesson:"18", hanzi:"顺便", pinyin:"shùnbiàn", vi:"nhân tiện", note:"(副)" },
+      { lesson:"18", hanzi:"替", pinyin:"tì", vi:"thay thế, cho", note:"(介)" },
+      { lesson:"18", hanzi:"曲别针", pinyin:"qūbiézhēn", vi:"ghim giấy", note:"(名)" },
+      { lesson:"18", hanzi:"不用", pinyin:"búyòng", vi:"không cần", note:"(副)" },
+      { lesson:"18", hanzi:"没问题", pinyin:"méi wèntí", vi:"không sao", note:"Đáp lại lời nhờ" },
+      { lesson:"18", hanzi:"《读者》", pinyin:"Dúzhě", vi:"Độc giả (tạp chí)", note:"Tên riêng" }
+    ];
+    let mode = "cards", showMeanings = {};
+    const $ = id => document.getElementById(id);
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(text.replace(/[《》]/g, ""));
+      u.lang = "zh-CN";
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    function filtered() {
+      const l = $("lessonFilter").value;
+      const q = $("search").value.trim().toLowerCase();
+      return DATA.filter(x => (l === "ALL" || x.lesson === l) &&
+        (!q || x.hanzi.includes(q) || x.pinyin.toLowerCase().includes(q) || x.vi.toLowerCase().includes(q)));
+    }
+
+    function renderCards() {
+      const list = filtered();
+      $("viewCards").innerHTML = list.map((x, i) => `
+        <div class="card">
+          <div style="font-size:12px;color:#94a3b8;">Bài ${x.lesson}</div>
+          <div class="hanzi">${x.hanzi}</div>
+          <div class="pinyin">${x.pinyin}</div>
+          <div>${showMeanings[x.hanzi] ? `<strong>${x.vi}</strong>` : "<em>Bấm 'Hiện nghĩa' để kiểm tra</em>"}</div>
+          <div class="note">${x.note}</div>
+          <div class="row">
+            <button onclick="speak('${x.hanzi.replace(/'/g,"\\'")}')">Đọc</button>
+            <button onclick="toggleMeaning('${x.hanzi.replace(/'/g,"\\'")}')">Hiện nghĩa</button>
+          </div>
+        </div>
+      `).join("") || "<p>Không có từ khớp.</p>";
+    }
+
+    window.toggleMeaning = h => { showMeanings[h] = !showMeanings[h]; renderCards(); };
+    window.speak = speak;
+
+    function renderQuiz() {
+      const pool = filtered().length >= 4 ? filtered() : DATA;
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      const opts = [target];
+      while (opts.length < 4) {
+        const cand = DATA[Math.floor(Math.random() * DATA.length)];
+        if (!opts.some(o => o.hanzi === cand.hanzi)) opts.push(cand);
+      }
+      opts.sort(() => Math.random() - 0.5);
+      $("viewQuiz").innerHTML = `
+        <div style="color:#94a3b8;font-size:13px;">Bài ${target.lesson} — Chọn nghĩa đúng</div>
+        <div class="hanzi" style="margin:8px 0;">${target.hanzi} <button onclick="speak('${target.hanzi}')">Đọc</button></div>
+        <div class="pinyin">${target.pinyin}</div>
+        ${opts.map(o => `<button class="opt" onclick="checkAns(this,'${o.hanzi === target.hanzi}')">${o.vi}</button>`).join("")}
+        <div id="qRes" class="note"></div>
+        <button style="margin-top:10px;" onclick="renderQuiz()">Câu tiếp</button>
+      `;
+    }
+
+    window.checkAns = (btn, ok) => {
+      btn.classList.add("ok");
+      $("qRes").textContent = ok ? "Chính xác!" : "Chưa đúng, thử lại hoặc bấm Câu tiếp.";
+    };
+
+    $("btnCards").onclick = () => { mode="cards"; $("btnCards").classList.add("active"); $("btnQuiz").classList.remove("active"); $("viewCards").style.display="grid"; $("viewQuiz").style.display="none"; renderCards(); };
+    $("btnQuiz").onclick = () => { mode="quiz"; $("btnQuiz").classList.add("active"); $("btnCards").classList.remove("active"); $("viewCards").style.display="none"; $("viewQuiz").style.display="block"; renderQuiz(); };
+    $("lessonFilter").onchange = $("search").oninput = () => mode === "cards" ? renderCards() : renderQuiz();
+    renderCards();
+  </script>
+</body>
+</html>
